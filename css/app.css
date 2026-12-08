@@ -319,12 +319,16 @@ input[type=text] {
 .reloj-caja { position: relative; width: 240px; height: 240px; margin: 10px auto 14px; }
 .reloj { width: 100%; height: 100%; }
 .reloj .pista { fill: none; stroke: var(--tarjeta); stroke-width: 12; }
+.reloj .arco.prep { stroke: var(--ambar); }
 .reloj .arco { fill: none; stroke: var(--lima); stroke-width: 12; stroke-linecap: round; transition: stroke-dashoffset 0.25s linear; }
 .reloj-num {
   position: absolute; inset: 0;
   display: flex; align-items: center; justify-content: center;
+  flex-direction: column;
   font-size: 56px; font-weight: 800;
 }
+.reloj-num small { font-size: 17px; font-weight: 700; color: var(--texto-2); }
+.t-series b { color: var(--texto); font-size: 20px; }
 
 /* Historial */
 .ses { background: var(--tarjeta); border-radius: var(--radio); margin: 8px 0; padding: 0 14px; }

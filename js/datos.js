@@ -126,6 +126,16 @@ const ETAPAS_PESO = ["Sumá repeticiones", "Bajá en 3 segundos", "Pausa de 2 s 
 const ETAPAS_BANDA = ["Sumá repeticiones", "Agarrá la banda más corta", "Pasá a la banda verde"];
 
 const CASA_EJ = {
+  flexiones: {
+    nombre: "Flexiones inclinadas", img: "Incline_Push-Up", equipo: "Manos en una mesa o sillón firme",
+    series: 2, rango: [8, 15], etapas: ["Sumá repeticiones", "Bajá en 3 segundos", "Apoyá las manos más abajo"],
+    claves: ["Manos un poco más abiertas que los hombros, cuerpo en línea", "Bajá el pecho hasta casi tocar el borde", "Empujá fuerte, sin dejar caer la cadera"],
+  },
+  aperturasPiso: {
+    nombre: "Aperturas en el piso", img: "Dumbbell_Flyes", equipo: "Mancuernas de 2 kg, en la colchoneta",
+    series: 2, rango: [12, 20], etapas: ETAPAS_PESO,
+    claves: ["Acostado boca arriba, brazos arriba con los codos apenas flexionados", "Abrí los brazos despacio hasta que los codos rocen el piso", "Cerrá apretando el pecho, como abrazando un árbol"],
+  },
   goblet: {
     nombre: "Sentadilla goblet", img: "Goblet_Squat", equipo: "Disco de 5 kg al pecho",
     series: 3, rango: [12, 20], etapas: ETAPAS_PESO,
@@ -143,7 +153,7 @@ const CASA_EJ = {
   },
   separacion: {
     nombre: "Separación de brazos con banda", img: "Band_Pull_Apart", equipo: "Banda azul",
-    series: 3, rango: [15, 20], etapas: ETAPAS_BANDA,
+    series: 2, rango: [15, 20], etapas: ETAPAS_BANDA,
     claves: ["Parado, brazos estirados al frente a la altura del pecho", "Abrí la banda hasta tocar el pecho, juntando los omóplatos", "Volvé despacio, sin subir los hombros"],
   },
   curl: {
@@ -158,12 +168,12 @@ const CASA_EJ = {
   },
   plancha: {
     nombre: "Plancha frontal", img: "Plank", equipo: "Colchoneta", segundos: true,
-    series: 3, rango: [20, 60], etapas: ["Sumá segundos"],
+    series: 2, rango: [20, 60], etapas: ["Sumá segundos"],
     claves: ["Codos debajo de los hombros", "Cuerpo en línea: la cola ni arriba ni abajo", "Apretá abdomen y glúteos"],
   },
   deadBug: {
     nombre: "Dead bug", img: "Dead_Bug", equipo: "Colchoneta", porLado: true,
-    series: 3, rango: [6, 10], etapas: ["Sumá repeticiones", "Más lento: 3 s por estirada"],
+    series: 2, rango: [6, 10], etapas: ["Sumá repeticiones", "Más lento: 3 s por estirada"],
     claves: ["Zona lumbar pegada al piso todo el tiempo", "Estirá brazo y pierna contrarios, despacio", "Soltá el aire al estirar"],
   },
   planchaLateral: {
@@ -179,8 +189,9 @@ const CASA_EJ = {
 };
 
 const CASA = {
-  titulo: "Casa", subtitulo: "25 min",
-  calor: "Marcha en el lugar con rodillas arriba, 10 círculos de brazos por lado, 10 sentadillas sin peso y Y-T-W boca abajo (5 de cada letra).",
-  pares: [["goblet", "remoBanda"], ["puente", "separacion"], ["curl", "laterales"], ["plancha", "deadBug"], ["planchaLateral", "facePullBanda"]],
-  descanso: 60,
+  version: 2,
+  titulo: "Casa", subtitulo: "15 min",
+  calor: "1 min de marcha en el lugar con rodillas arriba, 10 círculos de brazos para cada lado y 10 aperturas de brazos como abrazándote.",
+  pares: [["flexiones", "deadBug"], ["aperturasPiso", "separacion"], ["plancha", "planchaLateral"]],
+  descanso: 45,
 };

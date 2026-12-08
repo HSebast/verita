@@ -75,14 +75,15 @@ function semaforo(id) {
   const st = estGym(id);
   const ej = GIMNASIO[id];
   if (st.peso === null) return { color: "", texto: "Probá un peso cómodo y anotalo al final" };
-  if (enTecnica()) return { color: "", texto: `Semanas de técnica · apuntá a ${st.objetivo}` };
-  if (st.subio) return { color: "verde", texto: `¡Subí hoy! Apuntá a ${st.objetivo}` };
+  const rango = `rango ${ej.rango[0]}-${ej.rango[1]}`;
+  if (enTecnica()) return { color: "", texto: `Semanas de técnica: mantené el peso · ${rango}` };
+  if (st.subio) return { color: "verde", texto: `¡Subí hoy! Volvés a ${st.objetivo} repeticiones` };
   if (st.costo >= 3) {
     const bajar = Math.max(0, st.peso - EQUIPOS[ej.equipo].paso);
     return { color: "gris", texto: `Costó 3 veces: considerá bajar a ${textoPeso(id, bajar)}` };
   }
-  if (st.costo > 0) return { color: "gris", texto: `Mantené el peso · apuntá a ${st.objetivo}` };
-  return { color: "ambar", texto: `Apuntá a ${st.objetivo} por serie` };
+  if (st.costo > 0) return { color: "gris", texto: `Mantené peso y repeticiones · ${rango}` };
+  return { color: "ambar", texto: `Sumando repeticiones · ${rango}` };
 }
 
 function aplicarGym(id, item) {
@@ -233,7 +234,7 @@ function tarjetaGym(id) {
         ${sem.color ? `<span class="punto ${sem.color}"></span>` : ""}
       </div>
       <div class="t-medio">
-        <span class="t-series">${ej.series} × ${ej.rango[0]}-${ej.rango[1]}${lado}</span>
+        <span class="t-series">${ej.series} × <b>${st.objetivo}</b>${lado}</span>
         <span class="t-peso ${peso ? "" : "vacio"}">${peso ?? "Elegí peso"}</span>
       </div>
       <div class="t-consejo ${sem.color}">${sem.texto}</div>
@@ -250,7 +251,7 @@ function cuerpoCasa() {
       ${par.map((id) => tarjetaCasa(id)).join("")}
     </section>`).join("");
   return `
-    <p class="sub">25 min · 1 o 2 veces por semana, en días sin gimnasio</p>
+    <p class="sub">${CASA.subtitulo} · un extra liviano, en días sin gimnasio</p>
     <a class="btn grande" href="#/sesion-casa">${enCurso ? "Seguir la sesión" : "Empezar la sesión"}</a>
     <div class="paso-fijo"><b>Entrada en calor</b> ${CASA.calor}</div>
     ${pares}`;
@@ -274,8 +275,7 @@ function tarjetaCasa(id) {
     <button class="tarjeta" data-ej="${id}">
       <div class="t-arriba"><span class="t-nombre">${ej.nombre}</span></div>
       <div class="t-medio">
-        <span class="t-series">${ej.series} series${lado}</span>
-        <span class="t-peso">${st.objetivo}${unidad(ej) || ""}</span>
+        <span class="t-series">${ej.series} × <b>${st.objetivo}${ej.segundos ? " s" : ""}</b>${lado}</span>
       </div>
       <div class="t-consejo">${ej.equipo} · ${ej.etapas[st.etapa]}</div>
     </button>`;
@@ -513,8 +513,11 @@ function armarPasos() {
 
 function sesionCasa() {
   const raw = localStorage.getItem(CLAVE_CASA);
-  if (raw) return JSON.parse(raw);
-  const s = { fecha: hoy(), paso: 0, hechas: {} };
+  if (raw) {
+    const viejo = JSON.parse(raw);
+    if (viejo.rutina === CASA.version) return viejo;
+  }
+  const s = { fecha: hoy(), paso: 0, hechas: {}, rutina: CASA.version };
   localStorage.setItem(CLAVE_CASA, JSON.stringify(s));
   return s;
 }
@@ -559,7 +562,7 @@ function vistaSesionCasa() {
   if (p.tipo === "calor") {
     app().innerHTML = `${cab}${barra}
       <div class="paso-casa">
-        <p class="sub">Entrada en calor · 3 min</p>
+        <p class="sub">Entrada en calor · 2 min</p>
         <p class="grande-txt">${CASA.calor}</p>
         <button class="btn grande" id="sig">Empezar</button>
       </div>`;
@@ -576,14 +579,27 @@ function vistaSesionCasa() {
         ${fotos(ej.img)}
         <ul class="claves">${ej.claves.map((c) => `<li>${c}</li>`).join("")}</ul>
         <p class="objetivo">Objetivo: ${st.objetivo}${ej.segundos ? " segundos" : " repeticiones"}${lado}${st.etapa ? ` · ${ej.etapas[st.etapa]}` : ""}</p>
-        ${stepper("reps", valor, ej.segundos ? 5 : 1, (v) => `${v}${unidad(ej)}`)}
-        <button class="btn grande" id="sig">Hecho</button>
+        ${ej.segundos ? relojSerie() : ""}
+        <div id="anotar" class="${ej.segundos ? "oculto" : ""}">
+          ${ej.segundos ? `<p class="chico-txt centro">Segundos que aguantaste${lado}</p>` : ""}
+          ${stepper("reps", valor, ej.segundos ? 5 : 1, (v) => `${v}${unidad(ej)}`)}
+          <button class="btn grande" id="sig">Hecho</button>
+        </div>
         <button class="btn fantasma" id="atras">Atrás</button>
       </div>`;
     activarSteppers(app(), { reps: (v) => `${v}${unidad(ej)}` });
     $(".stepper").addEventListener("cambio", (e) => { s.hechas[clave] = e.detail; guardarSesionCasa(s); });
     app().querySelectorAll(".fotos img").forEach((im) => { im.onclick = () => im.classList.toggle("grande"); });
     $("#sig").onclick = () => { s.hechas[clave] = parseFloat($(".stepper").dataset.valor); avanzar(); };
+    if (ej.segundos) activarRelojSerie(ej, st.objetivo, (seg, completo) => {
+      const stp = $(".stepper");
+      stp.dataset.valor = seg;
+      stp.querySelector("output").textContent = `${seg}s`;
+      s.hechas[clave] = seg;
+      guardarSesionCasa(s);
+      $("#anotar").classList.remove("oculto");
+      if (completo) setTimeout(() => { if (location.hash.startsWith("#/sesion-casa") && $("#anotar")) avanzar(); }, 1500);
+    });
   } else {
     const sig = pasos.slice(s.paso + 1).find((x) => x.tipo === "serie");
     const sigTxt = sig ? `${CASA_EJ[sig.ej].nombre}, serie ${sig.serie}` : "";
@@ -629,6 +645,98 @@ function vistaSesionCasa() {
     if (b.dataset.confirmar) { soltarPantalla(); ir("#/hoy/casa"); }
     else { b.dataset.confirmar = "1"; b.textContent = "¿Salir?"; b.classList.add("confirmar"); setTimeout(() => { b.textContent = "✕"; delete b.dataset.confirmar; b.classList.remove("confirmar"); }, 3000); }
   };
+}
+
+const PREPARACION = 5;
+
+function relojSerie() {
+  const R = 88, C = 2 * Math.PI * R;
+  return `
+    <div class="reloj-caja">
+      <svg class="reloj" viewBox="0 0 200 200" aria-hidden="true">
+        <circle cx="100" cy="100" r="${R}" class="pista"/>
+        <circle cx="100" cy="100" r="${R}" class="arco" stroke-dasharray="${C}" stroke-dashoffset="0" transform="rotate(-90 100 100)"/>
+      </svg>
+      <div class="reloj-num"><span id="num"></span><small id="fase"></small></div>
+    </div>
+    <button class="btn grande" id="iniciar">Empezar</button>
+    <button class="btn fantasma oculto" id="parar">Paré antes</button>`;
+}
+
+// Cuenta regresiva: preparación y después el tiempo a aguantar (dos veces si es por lado).
+function activarRelojSerie(ej, objetivo, alTerminar) {
+  const C = 2 * Math.PI * 88;
+  const fases = [
+    { txt: "Preparate", seg: PREPARACION, prep: true },
+    { txt: ej.porLado ? "Lado 1" : "¡Aguantá!", seg: objetivo },
+  ];
+  if (ej.porLado) fases.push({ txt: "Cambiá de lado", seg: PREPARACION, prep: true }, { txt: "Lado 2", seg: objetivo });
+  const arco = $(".arco");
+  const mostrar = (resta, f) => {
+    const seg = Math.ceil(resta / 1000);
+    $("#num").textContent = `${Math.floor(seg / 60)}:${String(seg % 60).padStart(2, "0")}`;
+    $("#fase").textContent = f.txt;
+    arco.classList.toggle("prep", !!f.prep);
+    arco.setAttribute("stroke-dashoffset", String(C * (1 - resta / (f.seg * 1000))));
+  };
+  mostrar(objetivo * 1000, { txt: "Listo para empezar", seg: objetivo });
+  let i = 0, fin = 0, inicioFase = 0, ultimoBip = null, aguantado = [];
+  const empezarFase = () => {
+    inicioFase = Date.now();
+    fin = inicioFase + fases[i].seg * 1000;
+    ultimoBip = null;
+    if (i > 0) bip(fases[i].prep ? 660 : 1320, 0.25);
+  };
+  const terminar = (completo, seg) => {
+    clearInterval(timer); timer = null;
+    $("#parar").classList.add("oculto");
+    $("#fase").textContent = completo ? "¡Listo!" : "Parado";
+    if (completo) avisar();
+    alTerminar(seg, completo);
+  };
+  const tick = () => {
+    const f = fases[i];
+    const resta = Math.max(0, fin - Date.now());
+    mostrar(resta, f);
+    const seg = Math.ceil(resta / 1000);
+    if (seg <= 3 && seg > 0 && seg !== ultimoBip) { ultimoBip = seg; bip(880, 0.12); }
+    if (resta <= 0) {
+      if (!f.prep) aguantado.push(f.seg);
+      i += 1;
+      if (i >= fases.length) return terminar(true, objetivo);
+      empezarFase();
+    }
+  };
+  $("#iniciar").onclick = () => {
+    $("#iniciar").classList.add("oculto");
+    $("#parar").classList.remove("oculto");
+    i = 0; aguantado = [];
+    empezarFase();
+    tick();
+    timer = setInterval(tick, 200);
+  };
+  $("#parar").onclick = () => {
+    const f = fases[i];
+    if (!f.prep) aguantado.push(Math.floor((Date.now() - inicioFase) / 1000));
+    const hecho = aguantado.length ? Math.min(...aguantado) : 0;
+    terminar(false, hecho);
+  };
+}
+
+function bip(frec, dur) {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.frequency.value = frec;
+    g.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.5, audioCtx.currentTime + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+    o.connect(g).connect(audioCtx.destination);
+    o.start();
+    o.stop(audioCtx.currentTime + dur + 0.02);
+  } catch (e) { /* sin sonido */ }
+  if (navigator.vibrate) navigator.vibrate(80);
 }
 
 let audioCtx = null;
