@@ -1,5 +1,5 @@
 // Generado automáticamente: guarda la app en el teléfono para usarla sin conexión.
-const VERSION = "verita-561f01b537";
+const VERSION = "verita-15944311b5";
 const ARCHIVOS = [
   "./",
   "./css/app.css",
@@ -69,7 +69,12 @@ const ARCHIVOS = [
 ];
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(ARCHIVOS)).then(() => self.skipWaiting()));
+  // cache: "reload" evita guardar copias viejas que el navegador tenga en memoria.
+  e.waitUntil(
+    caches.open(VERSION)
+      .then((c) => c.addAll(ARCHIVOS.map((u) => new Request(u, { cache: "reload" }))))
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener("activate", (e) => {

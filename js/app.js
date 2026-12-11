@@ -906,7 +906,21 @@ function importar(file) {
 /* ---------- Arranque ---------- */
 
 if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js"));
+  // Cuando llega una versión nueva de la app, la pantalla se recarga sola una vez.
+  const habiaVersion = !!navigator.serviceWorker.controller;
+  let recargada = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!habiaVersion || recargada || location.hash.startsWith("#/sesion-casa")) return;
+    recargada = true;
+    location.reload();
+  });
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").then((reg) => {
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") reg.update();
+      });
+    });
+  });
 }
 
 render();
