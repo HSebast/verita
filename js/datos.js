@@ -127,9 +127,19 @@ const ETAPAS_BANDA = ["Sumá repeticiones", "Agarrá la banda más corta", "Pas�
 
 const CASA_EJ = {
   flexiones: {
-    nombre: "Flexiones inclinadas", img: "Incline_Push-Up", equipo: "Manos en una mesa o sillón firme",
+    nombre: "Flexiones inclinadas", img: "Incline_Push-Up", equipo: "Manos en el borde de la cama o una mesa firme",
     series: 2, rango: [8, 15], etapas: ["Sumá repeticiones", "Bajá en 3 segundos", "Apoyá las manos más abajo"],
-    claves: ["Manos un poco más abiertas que los hombros, cuerpo en línea", "Bajá el pecho hasta casi tocar el borde", "Empujá fuerte, sin dejar caer la cadera"],
+    claves: ["Manos un poco más abiertas que los hombros, sobre la cama o una mesa firme", "Apretá cola y abdomen: el cuerpo es una tabla de la cabeza a los talones", "Si la zona lumbar se hunde, apoyá las manos más alto", "Bajá el pecho hasta casi tocar el borde y empujá fuerte"],
+  },
+  remoUnBrazo: {
+    nombre: "Remo a un brazo", img: "One-Arm_Dumbbell_Row", equipo: "Disco de 5 kg, mano y rodilla apoyadas en una silla", porLado: true,
+    series: 3, rango: [10, 15], etapas: ETAPAS_PESO,
+    claves: ["Espalda plana, paralela al piso, apoyada en la silla", "Llevá el codo hacia atrás y arriba, pegado al cuerpo", "Al final apretá el omóplato hacia la columna y bajá lento"],
+  },
+  pressHombros: {
+    nombre: "Press de hombros sentado", img: "Seated_Dumbbell_Press", equipo: "Discos de 2,5 kg, sentado en una silla con respaldo",
+    series: 3, rango: [8, 12], etapas: ETAPAS_PESO,
+    claves: ["Espalda apoyada en el respaldo, abdomen firme", "Empujá hacia arriba sin arquear la zona lumbar", "Bajá hasta la altura de las orejas"],
   },
   aperturasPiso: {
     nombre: "Aperturas en el piso", img: "Dumbbell_Flyes", equipo: "Mancuernas de 2 kg, en la colchoneta",
@@ -188,10 +198,27 @@ const CASA_EJ = {
   },
 };
 
-const CASA = {
-  version: 2,
-  titulo: "Casa", subtitulo: "15 min",
-  calor: "1 min de marcha en el lugar con rodillas arriba, 10 círculos de brazos para cada lado y 10 aperturas de brazos como abrazándote.",
-  pares: [["flexiones", "deadBug"], ["aperturasPiso", "separacion"], ["plancha", "planchaLateral"]],
-  descanso: 45,
+// Dos rutinas de casa: la corta es un extra liviano; la completa reemplaza un día de gimnasio.
+const CASAS = {
+  corta: {
+    version: 2, nombre: "Corta", subtitulo: "15 min", descripcion: "un extra liviano, en días sin gimnasio",
+    calor: "1 min de marcha en el lugar con rodillas arriba, 10 círculos de brazos para cada lado y 10 aperturas de brazos como abrazándote.",
+    minCalor: 2, seriesPorDefecto: 2, series: {},
+    pares: [["flexiones", "deadBug"], ["aperturasPiso", "separacion"], ["plancha", "planchaLateral"]],
+    descanso: 45,
+  },
+  completa: {
+    version: 1, nombre: "Completa", subtitulo: "45 min", descripcion: "para cuando no podés ir al gimnasio",
+    calor: "2 min de marcha en el lugar con rodillas arriba, 10 círculos de brazos para cada lado, 10 sentadillas sin peso, 10 aperturas de brazos y 1 serie liviana de flexiones.",
+    minCalor: 4, seriesPorDefecto: 3, series: { plancha: 2, planchaLateral: 2 },
+    pares: [
+      ["flexiones", "remoUnBrazo"],
+      ["goblet", "remoBanda"],
+      ["aperturasPiso", "separacion"],
+      ["pressHombros", "facePullBanda"],
+      ["puente", "deadBug"],
+      ["plancha", "planchaLateral"],
+    ],
+    descanso: 60,
+  },
 };

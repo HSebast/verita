@@ -1,5 +1,5 @@
 // Generado automáticamente: guarda la app en el teléfono para usarla sin conexión.
-const VERSION = "verita-17c38a18ae";
+const VERSION = "verita-561f01b537";
 const ARCHIVOS = [
   "./",
   "./css/app.css",
@@ -35,6 +35,8 @@ const ARCHIVOS = [
   "./ejercicios/Lying_T-Bar_Row/1.jpg",
   "./ejercicios/Machine_Shoulder_Military_Press/0.jpg",
   "./ejercicios/Machine_Shoulder_Military_Press/1.jpg",
+  "./ejercicios/One-Arm_Dumbbell_Row/0.jpg",
+  "./ejercicios/One-Arm_Dumbbell_Row/1.jpg",
   "./ejercicios/Pallof_Press/0.jpg",
   "./ejercicios/Pallof_Press/1.jpg",
   "./ejercicios/Plank/0.jpg",
@@ -43,6 +45,8 @@ const ARCHIVOS = [
   "./ejercicios/Reverse_Machine_Flyes/1.jpg",
   "./ejercicios/Seated_Cable_Rows/0.jpg",
   "./ejercicios/Seated_Cable_Rows/1.jpg",
+  "./ejercicios/Seated_Dumbbell_Press/0.jpg",
+  "./ejercicios/Seated_Dumbbell_Press/1.jpg",
   "./ejercicios/Side_Bridge/0.jpg",
   "./ejercicios/Side_Bridge/1.jpg",
   "./ejercicios/Side_Lateral_Raise/0.jpg",

@@ -189,6 +189,9 @@ function vistaHoy(tab) {
     ${avisos}
     ${cuerpo}`;
 
+  app().querySelectorAll("[data-tipo]").forEach((b) => {
+    b.onclick = () => { E.casaTipo = b.dataset.tipo; guardar(); render(); };
+  });
   const nf = $("[data-accion=nofui]");
   if (nf) nf.onclick = () => { E.vistaGym = null; guardar(); render(); };
   app().querySelectorAll("[data-ej]").forEach((el) => {
@@ -244,17 +247,30 @@ function tarjetaGym(id) {
 }
 
 function cuerpoCasa() {
-  const enCurso = localStorage.getItem(CLAVE_CASA);
+  const enCurso = JSON.parse(localStorage.getItem(CLAVE_CASA) || "null");
+  const tipo = enCurso && CASAS[enCurso.tipo] ? enCurso.tipo : tipoCasa();
+  const CASA = CASAS[tipo];
+  const selector = Object.entries(CASAS).map(([k, r]) =>
+    `<button class="opc ${k === tipo ? "elegida" : ""}" data-tipo="${k}" ${enCurso ? "disabled" : ""}>${r.nombre} · ${r.subtitulo}</button>`).join("");
   const pares = CASA.pares.map((par, i) => `
     <section class="par">
       <div class="par-tit">Par ${i + 1}</div>
-      ${par.map((id) => tarjetaCasa(id)).join("")}
+      ${par.map((id) => tarjetaCasa(id, seriesCasa(CASA, id))).join("")}
     </section>`).join("");
   return `
-    <p class="sub">${CASA.subtitulo} · un extra liviano, en días sin gimnasio</p>
+    <div class="selector">${selector}</div>
+    <p class="sub">${CASA.subtitulo} · ${CASA.descripcion}</p>
     <a class="btn grande" href="#/sesion-casa">${enCurso ? "Seguir la sesión" : "Empezar la sesión"}</a>
     <div class="paso-fijo"><b>Entrada en calor</b> ${CASA.calor}</div>
     ${pares}`;
+}
+
+function tipoCasa() {
+  return CASAS[E.casaTipo] ? E.casaTipo : "corta";
+}
+
+function seriesCasa(rut, id) {
+  return rut.series[id] ?? rut.seriesPorDefecto ?? CASA_EJ[id].series;
 }
 
 function estCasa(id) {
@@ -267,7 +283,7 @@ function unidad(ej) {
   return ej.segundos ? "s" : "";
 }
 
-function tarjetaCasa(id) {
+function tarjetaCasa(id, series) {
   const ej = CASA_EJ[id];
   const st = estCasa(id);
   const lado = ej.porLado ? " por lado" : "";
@@ -275,7 +291,7 @@ function tarjetaCasa(id) {
     <button class="tarjeta" data-ej="${id}">
       <div class="t-arriba"><span class="t-nombre">${ej.nombre}</span></div>
       <div class="t-medio">
-        <span class="t-series">${ej.series} × <b>${st.objetivo}${ej.segundos ? " s" : ""}</b>${lado}</span>
+        <span class="t-series">${series} × <b>${st.objetivo}${ej.segundos ? " s" : ""}</b>${lado}</span>
       </div>
       <div class="t-consejo">${ej.equipo} · ${ej.etapas[st.etapa]}</div>
     </button>`;
@@ -498,12 +514,12 @@ function vistaResumen() {
 let timer = null;
 let wakeLock = null;
 
-function armarPasos() {
+function armarPasos(CASA) {
   const pasos = [{ tipo: "calor" }];
   CASA.pares.forEach((par, ip) => {
-    const vueltas = Math.max(...par.map((id) => CASA_EJ[id].series));
+    const vueltas = Math.max(...par.map((id) => seriesCasa(CASA, id)));
     for (let s = 1; s <= vueltas; s++) {
-      par.forEach((id) => { if (s <= CASA_EJ[id].series) pasos.push({ tipo: "serie", ej: id, serie: s }); });
+      par.forEach((id) => { if (s <= seriesCasa(CASA, id)) pasos.push({ tipo: "serie", ej: id, serie: s }); });
       const ultimo = ip === CASA.pares.length - 1 && s === vueltas;
       if (!ultimo) pasos.push({ tipo: "descanso", seg: CASA.descanso });
     }
@@ -515,9 +531,11 @@ function sesionCasa() {
   const raw = localStorage.getItem(CLAVE_CASA);
   if (raw) {
     const viejo = JSON.parse(raw);
-    if (viejo.rutina === CASA.version) return viejo;
+    const r = CASAS[viejo.tipo];
+    if (r && viejo.rutina === r.version) return viejo;
   }
-  const s = { fecha: hoy(), paso: 0, hechas: {}, rutina: CASA.version };
+  const tipo = tipoCasa();
+  const s = { fecha: hoy(), paso: 0, hechas: {}, tipo, rutina: CASAS[tipo].version };
   localStorage.setItem(CLAVE_CASA, JSON.stringify(s));
   return s;
 }
@@ -545,12 +563,13 @@ document.addEventListener("visibilitychange", () => {
 });
 
 function vistaSesionCasa() {
-  const pasos = armarPasos();
   const s = sesionCasa();
+  const CASA = CASAS[s.tipo];
+  const pasos = armarPasos(CASA);
   mantenerPantalla();
   if (timer) { clearInterval(timer); timer = null; }
 
-  if (s.paso >= pasos.length) return terminarCasa(s);
+  if (s.paso >= pasos.length) return terminarCasa(s, CASA);
   const p = pasos[s.paso];
   const progreso = Math.round((s.paso / pasos.length) * 100);
   const barra = `<div class="progreso"><div style="width:${progreso}%"></div></div>`;
@@ -562,7 +581,7 @@ function vistaSesionCasa() {
   if (p.tipo === "calor") {
     app().innerHTML = `${cab}${barra}
       <div class="paso-casa">
-        <p class="sub">Entrada en calor · 2 min</p>
+        <p class="sub">Entrada en calor · ${CASA.minCalor} min</p>
         <p class="grande-txt">${CASA.calor}</p>
         <button class="btn grande" id="sig">Empezar</button>
       </div>`;
@@ -574,7 +593,7 @@ function vistaSesionCasa() {
     const lado = ej.porLado ? " por lado" : "";
     app().innerHTML = `${cab}${barra}
       <div class="paso-casa">
-        <p class="sub">Serie ${p.serie} de ${ej.series} · ${ej.equipo}</p>
+        <p class="sub">Serie ${p.serie} de ${seriesCasa(CASA, p.ej)} · ${ej.equipo}</p>
         <h2 class="ej-tit">${ej.nombre}</h2>
         ${fotos(ej.img)}
         <ul class="claves">${ej.claves.map((c) => `<li>${c}</li>`).join("")}</ul>
@@ -766,19 +785,19 @@ document.addEventListener("pointerdown", () => {
   if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
 }, { passive: true });
 
-function terminarCasa(s) {
+function terminarCasa(s, CASA) {
   const ids = CASA.pares.flat();
   const items = ids.map((id) => {
     const ej = CASA_EJ[id];
     const series = [];
-    for (let n = 1; n <= ej.series; n++) series.push(s.hechas[`${id}-${n}`] ?? null);
+    for (let n = 1; n <= seriesCasa(CASA, id); n++) series.push(s.hechas[`${id}-${n}`] ?? null);
     return { ej: id, series, objetivo: estCasa(id).objetivo, etapa: estCasa(id).etapa };
   });
   items.forEach((it) => {
     const ej = CASA_EJ[it.ej];
     const st = estCasa(it.ej);
     const hechas = it.series.filter((x) => x !== null);
-    if (!hechas.length || hechas.length < ej.series) return;
+    if (!hechas.length || hechas.length < it.series.length) return;
     const minimo = Math.min(...hechas);
     const paso = ej.segundos ? 5 : 1;
     if (minimo >= ej.rango[1]) {
@@ -788,7 +807,7 @@ function terminarCasa(s) {
       st.objetivo = Math.min(ej.rango[1], st.objetivo + paso);
     }
   });
-  E.sesiones.push({ fecha: s.fecha, tipo: "casa", items });
+  E.sesiones.push({ fecha: s.fecha, tipo: "casa", variante: s.tipo, items });
   guardar();
   localStorage.removeItem(CLAVE_CASA);
   soltarPantalla();
@@ -808,7 +827,7 @@ const NOMBRE_RES = { bien: "Todo bien", sobro: "Sobró", costo: "Costó", cambie
 
 function vistaHistorial() {
   const lista = [...E.sesiones].reverse().map((s) => {
-    const titulo = s.tipo === "casa" ? "Casa" : `Gimnasio · Día ${s.tipo}`;
+    const titulo = s.tipo === "casa" ? (s.variante === "completa" ? "Casa completa" : "Casa") : `Gimnasio · Día ${s.tipo}`;
     const det = s.items.map((it) => {
       if (s.tipo === "casa") {
         const ej = CASA_EJ[it.ej];
